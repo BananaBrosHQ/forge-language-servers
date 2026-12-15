@@ -352,17 +352,24 @@ def smoke_pack(pack: dict, artifact: dict, dist_dir: Path) -> None:
                     {"jsonrpc": "2.0", "id": 3, "method": "shutdown", "params": None},
                 )
                 response_for(transport, 3, 10)
-                send_message(
-                    process,
-                    {"jsonrpc": "2.0", "method": "exit", "params": None},
-                )
-                process.stdin.close()
-                forced_stop = False
-                try:
-                    process.wait(timeout=3)
-                except subprocess.TimeoutExpired:
+                if os.name == "nt":
+                    # A Windows launcher can exit while a child still holds the
+                    # extracted executable open, so kill the whole tree before cleanup.
                     forced_stop = True
                     stop_server_process(process)
+                    process.stdin.close()
+                else:
+                    send_message(
+                        process,
+                        {"jsonrpc": "2.0", "method": "exit", "params": None},
+                    )
+                    process.stdin.close()
+                    forced_stop = False
+                    try:
+                        process.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        forced_stop = True
+                        stop_server_process(process)
                 if not forced_stop and process.returncode != 0:
                     raise RuntimeError(
                         f"server exited with status {process.returncode}"
