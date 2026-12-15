@@ -36,9 +36,10 @@ redistributable alternative ([upstream license note](https://github.com/bmewburn
 
 ## Current publication state
 
-The catalog and validation workflow are in place. No server pack release assets
-have been published yet. Packs will become installable as their target builds
-are added and validated; the catalog alone does not claim fresh-install support.
+The catalog and validation workflow are in place. The first package pipeline
+builds Rust Analyzer and Marksman for the desktop targets their upstream
+projects publish. The release workflow is manual so each pack set is tested
+before it becomes the latest install catalog.
 
 ## Development
 

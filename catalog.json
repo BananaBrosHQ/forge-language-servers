@@ -6,7 +6,7 @@
     {"id":"html","languageIds":["html"],"command":"vscode-html-language-server","args":["--stdio"],"upstream":"https://github.com/microsoft/vscode/tree/main/extensions/html-language-features/server","runtime":"Node.js"},
     {"id":"css","languageIds":["css","scss","less"],"command":"vscode-css-language-server","args":["--stdio"],"upstream":"https://github.com/microsoft/vscode/tree/main/extensions/css-language-features/server","runtime":"Node.js"},
     {"id":"xml","languageIds":["xml"],"command":"lemminx","args":[],"upstream":"https://github.com/eclipse-lemminx/lemminx","runtime":"Java 17 or newer"},
-    {"id":"rust","languageIds":["rust"],"command":"rust-analyzer","args":[],"upstream":"https://github.com/rust-lang/rust-analyzer","runtime":"Native executable; Rust toolchain recommended for project analysis"},
+    {"id":"rust","languageIds":["rust"],"command":"rust-analyzer","args":[],"upstream":"https://github.com/rust-lang/rust-analyzer","runtime":"Native executable; Rust toolchain recommended for project analysis","license":"MIT OR Apache-2.0"},
     {"id":"dart","languageIds":["dart"],"command":"dart","args":["language-server","--protocol=lsp"],"upstream":"https://github.com/dart-lang/sdk","runtime":"Dart SDK"},
     {"id":"java","languageIds":["java"],"command":"jdtls","args":[],"upstream":"https://github.com/eclipse-jdtls/eclipse.jdt.ls","runtime":"Java 17 or newer; Java project toolchain may be separate"},
     {"id":"python","languageIds":["python"],"command":"pyright-langserver","args":["--stdio"],"upstream":"https://github.com/microsoft/pyright","runtime":"Node.js; Python interpreter recommended for environment-aware analysis"},
@@ -20,7 +20,7 @@
     {"id":"sql","languageIds":["sql"],"command":"sqls","args":[],"upstream":"https://github.com/sqls-server/sqls","runtime":"Native executable; database driver/configuration may be needed"},
     {"id":"yaml","languageIds":["yaml"],"command":"yaml-language-server","args":["--stdio"],"upstream":"https://github.com/redhat-developer/yaml-language-server","runtime":"Node.js"},
     {"id":"shellscript","languageIds":["shellscript"],"command":"bash-language-server","args":["start"],"upstream":"https://github.com/bash-lsp/bash-language-server","runtime":"Node.js and Bash"},
-    {"id":"markdown","languageIds":["markdown"],"command":"marksman","args":["server"],"upstream":"https://github.com/artempyanykh/marksman","runtime":"Native executable"},
+    {"id":"markdown","languageIds":["markdown"],"command":"marksman","args":["server"],"upstream":"https://github.com/artempyanykh/marksman","runtime":"Native executable","license":"MIT"},
     {"id":"dockerfile","languageIds":["dockerfile"],"command":"docker-langserver","args":["start","--stdio"],"upstream":"https://github.com/rcjsuen/dockerfile-language-server-nodejs","runtime":"Node.js"},
     {"id":"cmake","languageIds":["cmake"],"command":"cmake-language-server","args":[],"upstream":"https://github.com/regen100/cmake-language-server","runtime":"Python 3.8 or newer"},
     {"id":"makefile","languageIds":["makefile"],"command":"make-ls","args":[],"upstream":"https://github.com/Aladdin-ADD/make-ls","runtime":"Node.js"}
