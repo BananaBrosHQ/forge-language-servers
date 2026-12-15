@@ -1,28 +1,339 @@
 {
   "schemaVersion": 1,
   "packs": [
-    {"id":"typescript","languageIds":["javascript","javascriptreact","typescript","typescriptreact"],"command":"typescript-language-server","args":["--stdio"],"upstream":"https://github.com/typescript-language-server/typescript-language-server","runtime":"Node.js"},
-    {"id":"json","languageIds":["json","jsonc"],"command":"vscode-json-language-server","args":["--stdio"],"upstream":"https://github.com/microsoft/vscode/tree/main/extensions/json-language-features/server","runtime":"Node.js"},
-    {"id":"html","languageIds":["html"],"command":"vscode-html-language-server","args":["--stdio"],"upstream":"https://github.com/microsoft/vscode/tree/main/extensions/html-language-features/server","runtime":"Node.js"},
-    {"id":"css","languageIds":["css","scss","less"],"command":"vscode-css-language-server","args":["--stdio"],"upstream":"https://github.com/microsoft/vscode/tree/main/extensions/css-language-features/server","runtime":"Node.js"},
-    {"id":"xml","languageIds":["xml"],"command":"lemminx","args":[],"upstream":"https://github.com/eclipse-lemminx/lemminx","runtime":"Java 17 or newer"},
-    {"id":"rust","languageIds":["rust"],"command":"rust-analyzer","args":[],"upstream":"https://github.com/rust-lang/rust-analyzer","runtime":"Native executable; Rust toolchain recommended for project analysis","license":"MIT OR Apache-2.0"},
-    {"id":"dart","languageIds":["dart"],"command":"dart","args":["language-server","--protocol=lsp"],"upstream":"https://github.com/dart-lang/sdk","runtime":"Dart SDK"},
-    {"id":"java","languageIds":["java"],"command":"jdtls","args":[],"upstream":"https://github.com/eclipse-jdtls/eclipse.jdt.ls","runtime":"Java 17 or newer; Java project toolchain may be separate"},
-    {"id":"python","languageIds":["python"],"command":"pyright-langserver","args":["--stdio"],"upstream":"https://github.com/microsoft/pyright","runtime":"Node.js; Python interpreter recommended for environment-aware analysis"},
-    {"id":"go","languageIds":["go"],"command":"gopls","args":["serve"],"upstream":"https://github.com/golang/tools/tree/master/gopls","runtime":"Native executable; Go toolchain recommended for project analysis"},
-    {"id":"c-cpp","languageIds":["c","cpp"],"command":"clangd","args":[],"upstream":"https://github.com/clangd/clangd","runtime":"Native executable; project compile database recommended"},
-    {"id":"csharp","languageIds":["csharp"],"command":"csharp-ls","args":["server","--stdio"],"upstream":"https://github.com/razzmatazz/csharp-language-server","runtime":".NET runtime or self-contained pack"},
-    {"id":"php","languageIds":["php"],"command":"intelephense","args":["--stdio"],"upstream":"https://github.com/bmewburn/vscode-intelephense-client","runtime":"Node.js; upstream license terms apply","packagingStatus":"blocked-license-review"},
-    {"id":"ruby","languageIds":["ruby"],"command":"ruby-lsp","args":[],"upstream":"https://github.com/Shopify/ruby-lsp","runtime":"Ruby"},
-    {"id":"kotlin","languageIds":["kotlin"],"command":"kotlin-lsp","args":["--stdio"],"upstream":"https://github.com/Kotlin/kotlin-lsp","runtime":"JDK 17 or newer"},
-    {"id":"swift","languageIds":["swift"],"command":"sourcekit-lsp","args":[],"upstream":"https://github.com/swiftlang/sourcekit-lsp","runtime":"Swift toolchain; platform availability varies"},
-    {"id":"sql","languageIds":["sql"],"command":"sqls","args":[],"upstream":"https://github.com/sqls-server/sqls","runtime":"Native executable; database driver/configuration may be needed"},
-    {"id":"yaml","languageIds":["yaml"],"command":"yaml-language-server","args":["--stdio"],"upstream":"https://github.com/redhat-developer/yaml-language-server","runtime":"Node.js"},
-    {"id":"shellscript","languageIds":["shellscript"],"command":"bash-language-server","args":["start"],"upstream":"https://github.com/bash-lsp/bash-language-server","runtime":"Node.js and Bash"},
-    {"id":"markdown","languageIds":["markdown"],"command":"marksman","args":["server"],"upstream":"https://github.com/artempyanykh/marksman","runtime":"Native executable","license":"MIT"},
-    {"id":"dockerfile","languageIds":["dockerfile"],"command":"docker-langserver","args":["start","--stdio"],"upstream":"https://github.com/rcjsuen/dockerfile-language-server-nodejs","runtime":"Node.js"},
-    {"id":"cmake","languageIds":["cmake"],"command":"cmake-language-server","args":[],"upstream":"https://github.com/regen100/cmake-language-server","runtime":"Python 3.8 or newer"},
-    {"id":"makefile","languageIds":["makefile"],"command":"make-ls","args":[],"upstream":"https://github.com/Aladdin-ADD/make-ls","runtime":"Node.js"}
+    {
+      "id": "typescript",
+      "languageIds": [
+        "javascript",
+        "javascriptreact",
+        "typescript",
+        "typescriptreact"
+      ],
+      "command": "typescript-language-server",
+      "args": [
+        "--stdio"
+      ],
+      "upstream": "https://github.com/typescript-language-server/typescript-language-server",
+      "license": "Apache-2.0",
+      "runtime": "Bundled Node.js v22.24.0; language SDKs and project dependencies remain separate.",
+      "packagingStatus": "ready",
+      "upstreamVersion": "6.1.0"
+    },
+    {
+      "id": "json",
+      "languageIds": [
+        "json",
+        "jsonc"
+      ],
+      "command": "vscode-json-language-server",
+      "args": [
+        "--stdio"
+      ],
+      "upstream": "https://github.com/hrsh7th/vscode-langservers-extracted",
+      "license": "MIT",
+      "runtime": "Bundled Node.js v22.24.0; language SDKs and project dependencies remain separate.",
+      "packagingStatus": "ready",
+      "upstreamVersion": "4.10.0"
+    },
+    {
+      "id": "html",
+      "languageIds": [
+        "html"
+      ],
+      "command": "vscode-html-language-server",
+      "args": [
+        "--stdio"
+      ],
+      "upstream": "https://github.com/hrsh7th/vscode-langservers-extracted",
+      "license": "MIT",
+      "runtime": "Bundled Node.js v22.24.0; language SDKs and project dependencies remain separate.",
+      "packagingStatus": "ready",
+      "upstreamVersion": "4.10.0"
+    },
+    {
+      "id": "css",
+      "languageIds": [
+        "css",
+        "scss",
+        "less"
+      ],
+      "command": "vscode-css-language-server",
+      "args": [
+        "--stdio"
+      ],
+      "upstream": "https://github.com/hrsh7th/vscode-langservers-extracted",
+      "license": "MIT",
+      "runtime": "Bundled Node.js v22.24.0; language SDKs and project dependencies remain separate.",
+      "packagingStatus": "ready",
+      "upstreamVersion": "4.10.0"
+    },
+    {
+      "id": "xml",
+      "languageIds": [
+        "xml"
+      ],
+      "command": "lemminx",
+      "args": [],
+      "upstream": "https://github.com/eclipse-lemminx/lemminx",
+      "runtime": "Bundled Java 25 runtime; XML catalogs and schemas can add validation detail",
+      "license": "EPL-2.0",
+      "packagingStatus": "ready",
+      "upstreamVersion": "0.31.2"
+    },
+    {
+      "id": "rust",
+      "languageIds": [
+        "rust"
+      ],
+      "command": "rust-analyzer",
+      "args": [],
+      "upstream": "https://github.com/rust-lang/rust-analyzer",
+      "runtime": "Native executable; Rust toolchain recommended for project analysis",
+      "license": "MIT OR Apache-2.0",
+      "packagingStatus": "ready",
+      "upstreamVersion": "2026-12-14"
+    },
+    {
+      "id": "dart",
+      "languageIds": [
+        "dart"
+      ],
+      "command": "dart",
+      "args": [
+        "language-server",
+        "--protocol=lsp"
+      ],
+      "upstream": "https://github.com/dart-lang/sdk",
+      "runtime": "Dart SDK",
+      "packagingStatus": "external-toolchain"
+    },
+    {
+      "id": "java",
+      "languageIds": [
+        "java"
+      ],
+      "command": "jdtls",
+      "args": [],
+      "upstream": "https://github.com/eclipse-jdtls/eclipse.jdt.ls",
+      "runtime": "Bundled Java 25 runtime; a project JDK, Maven, or Gradle setup improves workspace analysis",
+      "license": "EPL-2.0",
+      "packagingStatus": "ready",
+      "upstreamVersion": "1.64.0"
+    },
+    {
+      "id": "python",
+      "languageIds": [
+        "python"
+      ],
+      "command": "pyright-langserver",
+      "args": [
+        "--stdio"
+      ],
+      "upstream": "https://github.com/microsoft/pyright",
+      "license": "MIT",
+      "runtime": "Bundled Node.js v22.24.0; language SDKs and project dependencies remain separate.",
+      "packagingStatus": "ready",
+      "upstreamVersion": "1.1.414"
+    },
+    {
+      "id": "go",
+      "languageIds": [
+        "go"
+      ],
+      "command": "gopls",
+      "args": [
+        "serve"
+      ],
+      "upstream": "https://github.com/golang/tools/tree/master/gopls",
+      "runtime": "Native executable; Go toolchain recommended for project analysis",
+      "license": "BSD-3-Clause",
+      "packagingStatus": "ready",
+      "upstreamVersion": "v0.25.0"
+    },
+    {
+      "id": "c-cpp",
+      "languageIds": [
+        "c",
+        "cpp"
+      ],
+      "command": "clangd",
+      "args": [],
+      "upstream": "https://github.com/clangd/clangd",
+      "runtime": "Native clangd executable and builtin headers; a project compile database and compiler improve project analysis",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "packagingStatus": "ready",
+      "upstreamVersion": "23.1.7"
+    },
+    {
+      "id": "csharp",
+      "languageIds": [
+        "csharp"
+      ],
+      "command": "csharp-ls",
+      "args": [],
+      "upstream": "https://github.com/razzmatazz/csharp-language-server",
+      "runtime": "Self-contained server runtime; .NET 10 SDK required for server initialization and project loading",
+      "license": "MIT",
+      "packagingStatus": "ready",
+      "upstreamVersion": "0.28.0"
+    },
+    {
+      "id": "php",
+      "languageIds": [
+        "php"
+      ],
+      "command": "intelephense",
+      "args": [
+        "--stdio"
+      ],
+      "upstream": "https://github.com/jorgsowa/php-lsp",
+      "runtime": "Native executable; PHP is recommended for project-aware analysis",
+      "packagingStatus": "ready",
+      "license": "MIT",
+      "upstreamVersion": "v0.34.0"
+    },
+    {
+      "id": "ruby",
+      "languageIds": [
+        "ruby"
+      ],
+      "command": "ruby-lsp",
+      "args": [],
+      "upstream": "https://github.com/Shopify/ruby-lsp",
+      "runtime": "Ruby 3.4.x must be installed; Ruby LSP and its pinned gems are included. Native gems use the Ruby 3.4 ABI.",
+      "license": "MIT",
+      "packagingStatus": "ready",
+      "upstreamVersion": "0.26.11"
+    },
+    {
+      "id": "kotlin",
+      "languageIds": [
+        "kotlin"
+      ],
+      "command": "kotlin-lsp",
+      "args": [
+        "--stdio"
+      ],
+      "upstream": "https://github.com/bash-spbu/kotlin-analyzer",
+      "runtime": "Native executable; Gradle, Maven, JDK, or Android SDK may be needed for full project analysis",
+      "license": "Apache-2.0",
+      "packagingStatus": "ready",
+      "upstreamVersion": "v1.3.0"
+    },
+    {
+      "id": "swift",
+      "languageIds": [
+        "swift"
+      ],
+      "command": "sourcekit-lsp",
+      "args": [],
+      "upstream": "https://github.com/swiftlang/sourcekit-lsp",
+      "runtime": "Swift toolchain; platform availability varies",
+      "packagingStatus": "external-toolchain"
+    },
+    {
+      "id": "sql",
+      "languageIds": [
+        "sql"
+      ],
+      "command": "sql-language-server",
+      "args": [
+        "up",
+        "--method",
+        "stdio"
+      ],
+      "upstream": "https://github.com/joe-re/sql-language-server",
+      "runtime": "Bundled Node.js v22.24.0; database connection improves schema-aware completion.",
+      "license": "MIT",
+      "packagingStatus": "ready",
+      "upstreamVersion": "1.7.1"
+    },
+    {
+      "id": "yaml",
+      "languageIds": [
+        "yaml"
+      ],
+      "command": "yaml-language-server",
+      "args": [
+        "--stdio"
+      ],
+      "upstream": "https://github.com/redhat-developer/yaml-language-server",
+      "license": "MIT",
+      "runtime": "Bundled Node.js v22.24.0; language SDKs and project dependencies remain separate.",
+      "packagingStatus": "ready",
+      "upstreamVersion": "2.0.0"
+    },
+    {
+      "id": "shellscript",
+      "languageIds": [
+        "shellscript"
+      ],
+      "command": "bash-language-server",
+      "args": [
+        "start"
+      ],
+      "upstream": "https://github.com/bash-lsp/bash-language-server",
+      "license": "MIT",
+      "runtime": "Bundled Node.js v22.24.0; language SDKs and project dependencies remain separate.",
+      "packagingStatus": "ready",
+      "upstreamVersion": "5.8.1"
+    },
+    {
+      "id": "markdown",
+      "languageIds": [
+        "markdown"
+      ],
+      "command": "marksman",
+      "args": [
+        "server"
+      ],
+      "upstream": "https://github.com/Feel-ix-343/markdown-oxide",
+      "runtime": "Native executable",
+      "license": "Apache-2.0",
+      "packagingStatus": "ready",
+      "upstreamVersion": "v0.25.12"
+    },
+    {
+      "id": "dockerfile",
+      "languageIds": [
+        "dockerfile"
+      ],
+      "command": "docker-langserver",
+      "args": [
+        "start",
+        "--stdio"
+      ],
+      "upstream": "https://github.com/docker/docker-language-server",
+      "runtime": "Native executable; Docker Buildx is optional for some features",
+      "license": "Apache-2.0",
+      "packagingStatus": "ready",
+      "upstreamVersion": "v0.20.2"
+    },
+    {
+      "id": "cmake",
+      "languageIds": [
+        "cmake"
+      ],
+      "command": "cmake-language-server",
+      "args": [],
+      "upstream": "https://github.com/neocmakelsp/neocmakelsp",
+      "runtime": "Native executable; external formatters and linters are optional",
+      "license": "MIT",
+      "packagingStatus": "ready",
+      "upstreamVersion": "v0.12.0"
+    },
+    {
+      "id": "makefile",
+      "languageIds": [
+        "makefile"
+      ],
+      "command": "make-ls",
+      "args": [],
+      "upstream": "https://github.com/owenrumney/make-ls",
+      "runtime": "Native executable; GNU Make is needed to build projects",
+      "license": "MIT",
+      "packagingStatus": "ready",
+      "upstreamVersion": "v0.1.27"
+    }
   ]
 }

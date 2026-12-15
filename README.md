@@ -8,9 +8,11 @@ contains the upstream language server and any files needed to launch it.
 
 `catalog.json` mirrors the 23 packs and language IDs currently routed by Forge.
 It records the upstream project, command/arguments, and runtime requirements.
-Installing a language server does not install a language SDK or compiler unless
-the pack explicitly includes one. Runtime requirements are shown in the Forge
-install prompt.
+Twenty-one catalog entries are marked ready for downloadable packs. Dart and
+Swift remain external-toolchain entries because their language servers ship
+inside their SDKs. Installing a server does not install a project's compiler,
+SDK, or build tools unless the pack explicitly includes them. Runtime
+requirements are shown in the Forge install prompt.
 
 ## Release asset contract
 
@@ -29,22 +31,18 @@ Where an upstream server depends on Node, Java, Python, Ruby, .NET, or a languag
 SDK, its release metadata must say whether that runtime is bundled or required
 from the machine.
 
-The current PHP command points at Intelephense. Its upstream states that the
-language server is proprietary, so that pack is blocked from Forge-hosted
-mirrors until redistribution terms are confirmed or Forge selects a
-redistributable alternative ([upstream license note](https://github.com/bmewburn/vscode-intelephense#licence)).
-
 ## Current publication state
 
-The `v0.1.0` release publishes Rust Analyzer on Windows, Linux, and macOS for
-x64 and ARM64, plus Marksman on Linux x64/ARM64, both macOS architectures, and
-Windows x64. Other catalog entries are not downloadable yet. The release
-workflow is manual so each pack set is tested before it becomes the latest
-install catalog.
+The latest published release is `v0.1.0`, which contains the initial Rust
+Analyzer and Markdown packs. The updated workflow builds all 21 ready packs on
+six native runners (Windows, Linux, and macOS on x64 and ARM64) and runs an LSP
+initialize/completion smoke for each pack. Pushes and pull requests run the
+matrix as validation; only a manual workflow dispatch publishes a release after
+all six targets pass.
 
 ## Development
 
-Run the catalog checks with Python 3:
+Run the catalog, packaging, manifest, and workflow checks with Python 3:
 
 ```sh
 python3 -m unittest discover -s tests -v

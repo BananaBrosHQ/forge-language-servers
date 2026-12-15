@@ -1,42 +1,110 @@
 name: Publish language server packs
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       version:
         description: Forge pack release version, without a leading v
         required: true
-        default: 0.1.0
+        default: 0.2.0
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: publish-language-server-packs
   cancel-in-progress: false
 
 jobs:
-  build-and-publish:
-    runs-on: ubuntu-latest
+  build-targets:
+    name: Build and smoke ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+          - target: macos-x64
+            runner: macos-15-intel
+          - target: macos-arm64
+            runner: macos-latest
+          - target: windows-x64
+            runner: windows-latest
+          - target: windows-arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.100"
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        if: matrix.target == 'windows-arm64'
+        with:
+          target: aarch64-pc-windows-msvc
       - name: Validate catalog and packaging tools
         run: python -m unittest discover -s tests -v
-      - name: Download and package supported upstream binaries
-        run: python scripts/build_native_packs.py --out-dir dist
+      - name: Download and package this native target
+        run: python scripts/build_native_packs.py --out-dir dist --targets ${{ matrix.target }}
+      - name: Smoke test LSP initialize and completion
+        run: python scripts/smoke_lsp.py --dist-dir dist --target ${{ matrix.target }}
+      - name: Keep a target-specific index for the publish job
+        shell: bash
+        run: mv dist/build-index.json dist/build-index-${{ matrix.target }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packs-${{ matrix.target }}
+          path: |
+            dist/forge-lsp-*-${{ matrix.target }}.*
+            dist/build-index-${{ matrix.target }}.json
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build-targets
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packs-*
+          path: dist
+          merge-multiple: true
       - name: Generate checksummed release manifest
         env:
           RELEASE_VERSION: ${{ inputs.version }}
-        run: >-
-          python scripts/create_manifest.py
-          --release-version "$RELEASE_VERSION"
-          --index dist/build-index.json
-          --asset-dir dist
-          --output dist/manifest.json
+        run: |
+          python -m unittest discover -s tests -v
+          python scripts/merge_build_indexes.py --index-dir dist --output dist/build-index.json
+          python scripts/create_manifest.py \
+            --release-version "$RELEASE_VERSION" \
+            --index dist/build-index.json \
+            --asset-dir dist \
+            --output dist/manifest.json
       - name: Publish GitHub Release assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,6 +113,10 @@ jobs:
         run: |
           set -euo pipefail
           tag="v${RELEASE_VERSION}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists" >&2
+            exit 1
+          fi
           gh release create "$tag" dist/forge-lsp-*.tar.gz dist/forge-lsp-*.zip dist/manifest.json \
             --title "Forge language server packs ${RELEASE_VERSION}" \
             --notes "Versioned language server packs for Forge. Each pack is checksummed in manifest.json."
