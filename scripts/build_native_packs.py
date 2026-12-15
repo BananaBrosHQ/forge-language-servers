@@ -1181,11 +1181,17 @@ def extract_jdk_archive(archive_path: Path, destination: Path, target: str) -> P
         seen = set()
         with tarfile.open(archive_path, mode="r:gz") as archive:
             members = archive.getmembers()
-            roots = {safe_relative_path(member.name.rstrip("/")).parts[0] for member in members}
+            roots = {
+                safe_relative_path(member.name.rstrip("/")).parts[0]
+                for member in members
+                if not (member.isdir() and member.name.rstrip("/") == ".")
+            }
             if len(roots) != 1:
                 raise RuntimeError("JDK archive contains multiple root directories")
             root_name = next(iter(roots))
             for member in members:
+                if member.isdir() and member.name.rstrip("/") == ".":
+                    continue
                 relative = safe_relative_path(member.name.rstrip("/"))
                 relative_name = relative.as_posix()
                 if relative_name in seen:
@@ -1646,6 +1652,18 @@ def write_ruby_bundle_manifest(gem_home: Path) -> Path:
     return gemfile
 
 
+def ruby_gem_versions_command(ruby_command: str, gem_home: Path | str) -> list[str]:
+    normalized_gem_home = str(gem_home).replace("\\", "/")
+    return [
+        ruby_command,
+        "-rjson",
+        "-rrubygems",
+        "-e",
+        "puts JSON.generate(Dir[File.join(ARGV[0], 'specifications', '*.gemspec')].map { |f| s = Gem::Specification.load(f); [s.name, s.version.to_s] }.sort.to_h)",
+        normalized_gem_home,
+    ]
+
+
 def build_ruby_pack(target: str, out_dir: Path, pack: dict) -> dict:
     if pack.get("upstreamVersion") != RUBY_PACKS["ruby"]:
         raise RuntimeError(
@@ -1711,14 +1729,7 @@ def build_ruby_pack(target: str, out_dir: Path, pack: dict) -> dict:
                 env=install_environment,
             )
         installed_versions = subprocess.run(
-            [
-                ruby_command,
-                "-rjson",
-                "-rrubygems",
-                "-e",
-                "puts JSON.generate(Dir[File.join(ARGV[0], 'specifications', '*.gemspec')].map { |f| s = Gem::Specification.load(f); [s.name, s.version.to_s] }.sort.to_h)",
-                str(vendor),
-            ],
+            ruby_gem_versions_command(ruby_command, vendor),
             check=True,
             capture_output=True,
             text=True,

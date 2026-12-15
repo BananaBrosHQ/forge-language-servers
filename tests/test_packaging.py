@@ -39,6 +39,7 @@ from scripts.build_native_packs import (
     copy_java_distribution_licenses,
     copy_lemminx_licenses,
     extract_java_distribution,
+    extract_jdk_archive,
     extract_csharp_source,
     extract_clangd_wheel,
     build_go_pack,
@@ -47,6 +48,7 @@ from scripts.build_native_packs import (
     node_asset_name,
     request_bytes,
     safe_relative_path,
+    ruby_gem_versions_command,
     typescript_proxy_source,
     validate_binary_target,
     write_java_launcher,
@@ -62,6 +64,11 @@ from scripts.merge_build_indexes import merge
 
 
 class NativePackTests(unittest.TestCase):
+    def test_ruby_gem_version_query_normalizes_windows_paths(self):
+        command = ruby_gem_versions_command("ruby.exe", r"C:\forge\vendor")
+        self.assertEqual(command[-1], "C:/forge/vendor")
+        self.assertIn("specifications", command[4])
+
     def test_ruby_pack_builder_uses_the_discovered_bundler_command(self):
         tools = {"ruby": "ruby", "gem": "gem", "bundle": "bundle"}
 
@@ -432,6 +439,42 @@ class NativePackTests(unittest.TestCase):
                 archive.addfile(bad, io.BytesIO(b"x"))
             with self.assertRaisesRegex(ValueError, "Unsafe archive path"):
                 extract_java_distribution(bad_archive, root / "bad-extracted")
+
+    def test_jdk_extractor_skips_a_safe_tar_root_dot_entry(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive_path = root / "jdk.tar.gz"
+            with tarfile.open(archive_path, "w:gz") as archive:
+                dot = tarfile.TarInfo("./")
+                dot.type = tarfile.DIRTYPE
+                archive.addfile(dot)
+                for name in ("jdk/", "jdk/bin/"):
+                    directory = tarfile.TarInfo(name)
+                    directory.type = tarfile.DIRTYPE
+                    archive.addfile(directory)
+                executable = tarfile.TarInfo("jdk/bin/jlink")
+                executable.mode = 0o755
+                executable.size = len(b"jlink")
+                archive.addfile(executable, io.BytesIO(b"jlink"))
+
+            extracted = extract_jdk_archive(archive_path, root / "extracted", "macos-x64")
+            self.assertEqual(extracted, root / "extracted/jdk")
+            self.assertEqual((extracted / "bin/jlink").read_bytes(), b"jlink")
+
+    def test_jdk_extractor_still_rejects_traversal_after_a_root_dot_entry(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive_path = root / "unsafe-jdk.tar.gz"
+            with tarfile.open(archive_path, "w:gz") as archive:
+                dot = tarfile.TarInfo("./")
+                dot.type = tarfile.DIRTYPE
+                archive.addfile(dot)
+                unsafe = tarfile.TarInfo("jdk/../../outside")
+                unsafe.size = 1
+                archive.addfile(unsafe, io.BytesIO(b"x"))
+
+            with self.assertRaisesRegex(ValueError, "Unsafe archive path"):
+                extract_jdk_archive(archive_path, root / "extracted", "macos-x64")
 
     def test_java_and_xml_launchers_use_packaged_runtime(self):
         with tempfile.TemporaryDirectory() as temp:
