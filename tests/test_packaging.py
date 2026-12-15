@@ -61,9 +61,92 @@ from scripts.build_native_packs import (
 )
 from scripts.create_manifest import build_manifest, validate_archive
 from scripts.merge_build_indexes import merge
+from scripts.smoke_lsp import stop_server_process
 
 
 class NativePackTests(unittest.TestCase):
+    def test_smoke_process_cleanup_terminates_windows_child_tree(self):
+        class FakeProcess:
+            pid = 1234
+            returncode = None
+
+            def poll(self):
+                return self.returncode
+
+            def kill(self):
+                self.returncode = -9
+
+            def terminate(self):
+                raise AssertionError("Windows cleanup should terminate the process tree")
+
+            def wait(self, timeout):
+                self.assert_timeout = timeout
+                return self.returncode
+
+        process = FakeProcess()
+
+        def taskkill(command, **_kwargs):
+            self.assertEqual(command, ["taskkill", "/PID", "1234", "/T", "/F"])
+            process.returncode = 1
+
+        with patch("scripts.smoke_lsp.subprocess.run", side_effect=taskkill):
+            stop_server_process(process, windows=True)
+
+        self.assertEqual(process.returncode, 1)
+        self.assertEqual(process.assert_timeout, 5)
+
+    def test_smoke_process_cleanup_falls_back_when_windows_taskkill_fails(self):
+        class FakeProcess:
+            pid = 1234
+            returncode = None
+
+            def poll(self):
+                return self.returncode
+
+            def kill(self):
+                self.returncode = -9
+
+            def terminate(self):
+                raise AssertionError("Windows cleanup should use kill as its fallback")
+
+            def wait(self, timeout):
+                self.assert_timeout = timeout
+                return self.returncode
+
+        process = FakeProcess()
+        with patch("scripts.smoke_lsp.subprocess.run") as taskkill:
+            stop_server_process(process, windows=True)
+
+        taskkill.assert_called_once()
+        self.assertEqual(process.returncode, -9)
+        self.assertEqual(process.assert_timeout, 5)
+
+    def test_smoke_process_cleanup_terminates_a_unix_server(self):
+        class FakeProcess:
+            pid = 4321
+            returncode = None
+
+            def poll(self):
+                return self.returncode
+
+            def kill(self):
+                self.returncode = -9
+
+            def terminate(self):
+                self.returncode = -15
+
+            def wait(self, timeout):
+                self.assert_timeout = timeout
+                return self.returncode
+
+        process = FakeProcess()
+        with patch("scripts.smoke_lsp.subprocess.run") as taskkill:
+            stop_server_process(process, windows=False)
+
+        taskkill.assert_not_called()
+        self.assertEqual(process.returncode, -15)
+        self.assertEqual(process.assert_timeout, 5)
+
     def test_ruby_gem_version_query_normalizes_windows_paths(self):
         command = ruby_gem_versions_command("ruby.exe", r"C:\forge\vendor")
         self.assertEqual(command[-1], "C:/forge/vendor")
@@ -448,11 +531,11 @@ class NativePackTests(unittest.TestCase):
                 dot = tarfile.TarInfo("./")
                 dot.type = tarfile.DIRTYPE
                 archive.addfile(dot)
-                for name in ("jdk/", "jdk/bin/"):
+                for name in ("./jdk/", "./jdk/bin/"):
                     directory = tarfile.TarInfo(name)
                     directory.type = tarfile.DIRTYPE
                     archive.addfile(directory)
-                executable = tarfile.TarInfo("jdk/bin/jlink")
+                executable = tarfile.TarInfo("./jdk/bin/jlink")
                 executable.mode = 0o755
                 executable.size = len(b"jlink")
                 archive.addfile(executable, io.BytesIO(b"jlink"))

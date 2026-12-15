@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run initialize and completion requests against the Linux x64 native packs."""
+"""Run initialize and completion requests against native language packs."""
 
 import argparse
 import json
@@ -171,6 +171,23 @@ def response_for(transport: LspTransport, request_id: int, timeout: float) -> di
         if message.get("id") == request_id:
             return message
     raise TimeoutError(f"timed out waiting for LSP request {request_id}")
+
+
+def stop_server_process(process: subprocess.Popen, *, windows: bool | None = None) -> None:
+    is_windows = os.name == "nt" if windows is None else windows
+    if is_windows:
+        subprocess.run(
+            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    elif process.poll() is None:
+        process.terminate()
+
+    if process.poll() is None:
+        process.kill()
+    process.wait(timeout=5)
 
 
 def smoke_pack(pack: dict, artifact: dict, dist_dir: Path) -> None:
@@ -345,15 +362,13 @@ def smoke_pack(pack: dict, artifact: dict, dist_dir: Path) -> None:
                     process.wait(timeout=3)
                 except subprocess.TimeoutExpired:
                     forced_stop = True
-                    process.terminate()
-                    process.wait(timeout=5)
+                    stop_server_process(process)
                 if not forced_stop and process.returncode != 0:
                     raise RuntimeError(
                         f"server exited with status {process.returncode}"
                     )
             except Exception:
-                process.kill()
-                process.wait(timeout=5)
+                stop_server_process(process)
                 stderr.flush()
                 details = stderr_path.read_text(errors="replace")
                 raise RuntimeError(f"{pack['id']} smoke failed; stderr:\n{details}")

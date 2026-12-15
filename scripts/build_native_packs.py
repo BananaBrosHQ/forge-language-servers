@@ -1179,20 +1179,30 @@ def extract_jdk_archive(archive_path: Path, destination: Path, target: str) -> P
     else:
         deferred_links = []
         seen = set()
+
+        def relative_member_path(member: tarfile.TarInfo) -> PurePosixPath | None:
+            name = member.name
+            while name.startswith("./"):
+                name = name[2:]
+            name = name.rstrip("/")
+            if member.isdir() and name in {"", "."}:
+                return None
+            return safe_relative_path(name)
+
         with tarfile.open(archive_path, mode="r:gz") as archive:
             members = archive.getmembers()
             roots = {
-                safe_relative_path(member.name.rstrip("/")).parts[0]
+                relative.parts[0]
                 for member in members
-                if not (member.isdir() and member.name.rstrip("/") == ".")
+                if (relative := relative_member_path(member)) is not None
             }
             if len(roots) != 1:
                 raise RuntimeError("JDK archive contains multiple root directories")
             root_name = next(iter(roots))
             for member in members:
-                if member.isdir() and member.name.rstrip("/") == ".":
+                relative = relative_member_path(member)
+                if relative is None:
                     continue
-                relative = safe_relative_path(member.name.rstrip("/"))
                 relative_name = relative.as_posix()
                 if relative_name in seen:
                     raise RuntimeError(f"JDK archive contains a duplicate path: {member.name}")
