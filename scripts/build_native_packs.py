@@ -228,6 +228,7 @@ NODE_PACKAGES = {
         "command": "sql-language-server",
         "bin": "npm_bin/cli.js",
         "extra_packages": ["vscode-languageserver-protocol@3.17.5"],
+        "target_extra_packages": {"windows-arm64": ["node-gyp@13.2.0"]},
     },
 }
 REPOSITORIES = {
@@ -1967,16 +1968,24 @@ def install_npm_package(app_directory: Path, package_specifications: list[str]) 
         raise RuntimeError(f"npm install failed for: {' '.join(package_specifications)}")
 
 
+def node_package_specifications(
+    target: str,
+    configuration: dict,
+) -> list[str]:
+    return [
+        f"{configuration['package']}@{configuration['version']}",
+        *configuration.get("extra_packages", []),
+        *configuration.get("target_extra_packages", {}).get(target, []),
+    ]
+
+
 def cached_npm_application(
     pack_id: str,
     target: str,
     out_dir: Path,
     configuration: dict,
 ) -> Path:
-    package_specs = [
-        f"{configuration['package']}@{configuration['version']}",
-        *configuration.get("extra_packages", []),
-    ]
+    package_specs = node_package_specifications(target, configuration)
     cache_key = hashlib.sha256("\n".join(package_specs).encode()).hexdigest()[:16]
     app_cache = out_dir / ".cache" / f"npm-{target}-{cache_key}"
     expected_script = (

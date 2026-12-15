@@ -51,6 +51,13 @@ class PublishWorkflowTests(unittest.TestCase):
             r"        run: python scripts/build_native_packs\.py",
         )
 
+    def test_windows_arm64_uses_a_runner_with_native_visual_studio_tools(self):
+        self.assertRegex(
+            WORKFLOW,
+            r"(?m)^          - target: windows-arm64\n"
+            r"            runner: windows-11-vs2026-arm$",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

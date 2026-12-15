@@ -46,6 +46,7 @@ from scripts.build_native_packs import (
     build_ruby_pack,
     go_target_environment,
     node_asset_name,
+    node_package_specifications,
     request_bytes,
     safe_relative_path,
     ruby_gem_versions_command,
@@ -654,6 +655,14 @@ class NativePackTests(unittest.TestCase):
         self.assertIn(
             "vscode-languageserver-protocol@3.17.5",
             NODE_PACKAGES["sql"]["extra_packages"],
+        )
+        self.assertIn(
+            "node-gyp@13.2.0",
+            node_package_specifications("windows-arm64", NODE_PACKAGES["sql"]),
+        )
+        self.assertNotIn(
+            "node-gyp@13.2.0",
+            node_package_specifications("windows-x64", NODE_PACKAGES["sql"]),
         )
         self.assertEqual(set(NODE_RUNTIME_ASSETS), set(TARGETS))
         self.assertEqual(node_asset_name("windows-arm64"), "node-v22.24.0-win-arm64.zip")

@@ -37,7 +37,7 @@ jobs:
           - target: windows-x64
             runner: windows-latest
           - target: windows-arm64
-            runner: windows-11-arm
+            runner: windows-11-vs2026-arm
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
