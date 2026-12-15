@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 import time
 import zipfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 try:
     from scripts.build_native_packs import safe_relative_path
@@ -173,7 +173,27 @@ def response_for(transport: LspTransport, request_id: int, timeout: float) -> di
     raise TimeoutError(f"timed out waiting for LSP request {request_id}")
 
 
-def stop_server_process(process: subprocess.Popen, *, windows: bool | None = None) -> None:
+def windows_executable_cleanup_command(executable_path: Path | str) -> list[str]:
+    path = str(executable_path).replace("'", "''")
+    name = PureWindowsPath(str(executable_path)).name.replace("'", "''")
+    script = (
+        f"$target = [System.IO.Path]::GetFullPath('{path}'); "
+        f"Get-CimInstance Win32_Process -Filter \"Name = '{name}'\" | "
+        "Where-Object { $_.ExecutablePath -and "
+        "[String]::Equals($_.ExecutablePath, $target, "
+        "[StringComparison]::OrdinalIgnoreCase) } | "
+        "ForEach-Object { Stop-Process -Id $_.ProcessId -Force "
+        "-ErrorAction SilentlyContinue }"
+    )
+    return ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
+
+
+def stop_server_process(
+    process: subprocess.Popen,
+    *,
+    executable_path: Path | str | None = None,
+    windows: bool | None = None,
+) -> None:
     is_windows = os.name == "nt" if windows is None else windows
     if is_windows:
         subprocess.run(
@@ -182,6 +202,13 @@ def stop_server_process(process: subprocess.Popen, *, windows: bool | None = Non
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+        if executable_path is not None:
+            subprocess.run(
+                windows_executable_cleanup_command(executable_path),
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
     elif process.poll() is None:
         process.terminate()
 
@@ -356,7 +383,7 @@ def smoke_pack(pack: dict, artifact: dict, dist_dir: Path) -> None:
                     # A Windows launcher can exit while a child still holds the
                     # extracted executable open, so kill the whole tree before cleanup.
                     forced_stop = True
-                    stop_server_process(process)
+                    stop_server_process(process, executable_path=executable)
                     process.stdin.close()
                 else:
                     send_message(
@@ -369,13 +396,13 @@ def smoke_pack(pack: dict, artifact: dict, dist_dir: Path) -> None:
                         process.wait(timeout=3)
                     except subprocess.TimeoutExpired:
                         forced_stop = True
-                        stop_server_process(process)
+                        stop_server_process(process, executable_path=executable)
                 if not forced_stop and process.returncode != 0:
                     raise RuntimeError(
                         f"server exited with status {process.returncode}"
                     )
             except Exception:
-                stop_server_process(process)
+                stop_server_process(process, executable_path=executable)
                 stderr.flush()
                 details = stderr_path.read_text(errors="replace")
                 raise RuntimeError(f"{pack['id']} smoke failed; stderr:\n{details}")

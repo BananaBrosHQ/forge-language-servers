@@ -61,7 +61,10 @@ from scripts.build_native_packs import (
 )
 from scripts.create_manifest import build_manifest, validate_archive
 from scripts.merge_build_indexes import merge
-from scripts.smoke_lsp import stop_server_process
+from scripts.smoke_lsp import (
+    stop_server_process,
+    windows_executable_cleanup_command,
+)
 
 
 class NativePackTests(unittest.TestCase):
@@ -85,13 +88,21 @@ class NativePackTests(unittest.TestCase):
 
         process = FakeProcess()
 
-        def taskkill(command, **_kwargs):
-            self.assertEqual(command, ["taskkill", "/PID", "1234", "/T", "/F"])
-            process.returncode = 1
+        def terminate(command, **_kwargs):
+            if command[0] == "taskkill":
+                self.assertEqual(command, ["taskkill", "/PID", "1234", "/T", "/F"])
+                process.returncode = 1
+            else:
+                self.assertEqual(command[0], "powershell.exe")
 
-        with patch("scripts.smoke_lsp.subprocess.run", side_effect=taskkill):
-            stop_server_process(process, windows=True)
+        with patch("scripts.smoke_lsp.subprocess.run", side_effect=terminate) as run:
+            stop_server_process(
+                process,
+                executable_path=r"C:\forge\temp\server.exe",
+                windows=True,
+            )
 
+        self.assertEqual(run.call_count, 2)
         self.assertEqual(process.returncode, 1)
         self.assertEqual(process.assert_timeout, 5)
 
@@ -115,11 +126,24 @@ class NativePackTests(unittest.TestCase):
 
         process = FakeProcess()
         with patch("scripts.smoke_lsp.subprocess.run") as taskkill:
-            stop_server_process(process, windows=True)
+            stop_server_process(
+                process,
+                executable_path=r"C:\forge\temp\server.exe",
+                windows=True,
+            )
 
-        taskkill.assert_called_once()
+        self.assertEqual(taskkill.call_count, 2)
         self.assertEqual(process.returncode, -9)
         self.assertEqual(process.assert_timeout, 5)
+
+    def test_windows_executable_cleanup_uses_an_exact_escaped_path(self):
+        command = windows_executable_cleanup_command(
+            r"C:\forge\O'Neil\docker-langserver.exe"
+        )
+        self.assertEqual(command[:3], ["powershell.exe", "-NoProfile", "-NonInteractive"])
+        self.assertIn("O''Neil", command[-1])
+        self.assertIn("docker-langserver.exe", command[-1])
+        self.assertIn("ExecutablePath", command[-1])
 
     def test_smoke_process_cleanup_terminates_a_unix_server(self):
         class FakeProcess:
