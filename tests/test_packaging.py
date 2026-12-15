@@ -609,7 +609,8 @@ class NativePackTests(unittest.TestCase):
                     set(archive.getnames()),
                     {"bin/rust-analyzer", "licenses/LICENSE-MIT"},
                 )
-                self.assertTrue(archive.getmember("bin/rust-analyzer").mode & 0o111)
+                if os.name != "nt":
+                    self.assertTrue(archive.getmember("bin/rust-analyzer").mode & 0o111)
 
     def test_cmake_launcher_adapts_forge_command_to_neocmakelsp_stdio_mode(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -618,10 +619,12 @@ class NativePackTests(unittest.TestCase):
                 staging, "cmake", "linux-x64", "cmake-language-server", b"binary"
             )
             linux_launcher = staging / linux_entrypoint
-            self.assertTrue(linux_launcher.stat().st_mode & 0o111)
+            if os.name != "nt":
+                self.assertTrue(linux_launcher.stat().st_mode & 0o111)
             self.assertIn('"$SCRIPT_DIR/neocmakelsp" stdio "$@"', linux_launcher.read_text())
             linux_binary = staging / "bin/neocmakelsp"
-            self.assertTrue(linux_binary.stat().st_mode & 0o111)
+            if os.name != "nt":
+                self.assertTrue(linux_binary.stat().st_mode & 0o111)
             self.assertEqual(linux_binary.read_bytes(), b"binary")
 
             windows_root = Path(temp) / "windows"
@@ -805,11 +808,21 @@ class NativePackTests(unittest.TestCase):
         binary = root / "bin" / ("rust-analyzer.exe" if target.startswith("windows-") else "rust-analyzer")
         binary.parent.mkdir(parents=True)
         binary.write_bytes(f"verified test pack {target}".encode())
-        binary.chmod(0o755 if not target.startswith("windows-") else 0o644)
         licenses = root / "licenses"
         licenses.mkdir()
-        (licenses / "LICENSE-MIT").write_text("MIT")
-        archive_payload(root, archive, "zip" if target.startswith("windows-") else "tar.gz")
+        license_file = licenses / "LICENSE-MIT"
+        license_file.write_text("MIT")
+        if target.startswith("windows-"):
+            archive_payload(root, archive, "zip")
+            return
+
+        with tarfile.open(archive, "w:gz") as output:
+            for path in (binary, license_file):
+                info = tarfile.TarInfo(path.relative_to(root).as_posix())
+                content = path.read_bytes()
+                info.size = len(content)
+                info.mode = 0o755 if path == binary else 0o644
+                output.addfile(info, io.BytesIO(content))
 
 
 if __name__ == "__main__":
