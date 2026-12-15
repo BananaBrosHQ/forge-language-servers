@@ -7,8 +7,10 @@ import tarfile
 import unittest
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from scripts import build_native_packs as pack_builder
 from scripts.build_native_packs import (
     ASSET_MAP,
     CLANGD_VERSION,
@@ -40,6 +42,7 @@ from scripts.build_native_packs import (
     extract_csharp_source,
     extract_clangd_wheel,
     build_go_pack,
+    build_ruby_pack,
     go_target_environment,
     node_asset_name,
     request_bytes,
@@ -59,6 +62,41 @@ from scripts.merge_build_indexes import merge
 
 
 class NativePackTests(unittest.TestCase):
+    def test_ruby_pack_builder_uses_the_discovered_bundler_command(self):
+        tools = {"ruby": "ruby", "gem": "gem", "bundle": "bundle"}
+
+        def run_command(command, **kwargs):
+            if command[0] == "ruby" and "RUBY_VERSION" in command[-1]:
+                return SimpleNamespace(stdout="3.4.13")
+            if command[0] == "ruby" and "Gem.path" in command[-1]:
+                return SimpleNamespace(stdout="/usr/lib/ruby/gems/3.4.0")
+            if command[0] == "ruby" and "JSON.generate" in " ".join(command):
+                return SimpleNamespace(stdout=json.dumps(RUBY_GEM_VERSIONS))
+            return SimpleNamespace(stdout="")
+
+        def copy_licenses(_gem_home, destination):
+            destination.mkdir(parents=True)
+            return 1
+
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "dist"
+            output.mkdir()
+            with (
+                patch("scripts.build_native_packs.current_native_target", return_value="linux-x64"),
+                patch("scripts.build_native_packs.shutil.which", side_effect=tools.get),
+                patch("scripts.build_native_packs.subprocess.run", side_effect=run_command) as run,
+                patch("scripts.build_native_packs.copy_ruby_gem_licenses", side_effect=copy_licenses),
+                patch("scripts.build_native_packs.archive_payload"),
+            ):
+                artifact = build_ruby_pack(
+                    "linux-x64", output, {"upstreamVersion": "0.26.11"}
+                )
+
+        self.assertEqual(artifact["id"], "ruby")
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertTrue(any(command[:2] == ["bundle", "lock"] for command in commands))
+        self.assertTrue(any(command == ["bundle", "check"] for command in commands))
+
     def test_github_api_requests_use_a_ci_token_when_available(self):
         with patch.dict(os.environ, {"GITHUB_TOKEN": "ci-test-token"}):
             with patch(
@@ -566,6 +604,21 @@ class NativePackTests(unittest.TestCase):
                 {record["name"]: record["license"] for record in records},
                 {"example": "MIT", "legacy-mit": "MIT"},
             )
+
+    def test_markdown_windows_arm64_source_build_caps_upstream_lints_as_warnings(self):
+        with patch.dict(os.environ, {"RUSTFLAGS": "-C target-cpu=generic"}):
+            environment = pack_builder.source_build_environment("markdown", "windows-arm64")
+
+        self.assertEqual(
+            environment["RUSTFLAGS"],
+            "-C target-cpu=generic --cap-lints=warn",
+        )
+
+    def test_other_source_builds_leave_rust_flags_unchanged(self):
+        with patch.dict(os.environ, {"RUSTFLAGS": "-C target-cpu=generic"}):
+            environment = pack_builder.source_build_environment("kotlin", "windows-arm64")
+
+        self.assertEqual(environment["RUSTFLAGS"], "-C target-cpu=generic")
 
     def test_php_pack_has_a_source_build_path_for_the_windows_arm64_release_gap(self):
         catalog = json.loads((Path(__file__).resolve().parents[1] / "catalog.json").read_text())

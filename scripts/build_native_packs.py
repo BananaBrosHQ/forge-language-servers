@@ -1148,6 +1148,14 @@ def current_native_target() -> str:
     return f"{operating_system}-{architecture}"
 
 
+def source_build_environment(pack_id: str, target: str) -> dict[str, str]:
+    environment = os.environ.copy()
+    if pack_id == "markdown" and target == "windows-arm64":
+        existing_flags = environment.get("RUSTFLAGS", "").strip()
+        environment["RUSTFLAGS"] = f"{existing_flags} --cap-lints=warn".strip()
+    return environment
+
+
 def extract_jdk_archive(archive_path: Path, destination: Path, target: str) -> Path:
     destination.mkdir(parents=True)
     if target.startswith("windows-"):
@@ -1651,8 +1659,11 @@ def build_ruby_pack(target: str, out_dir: Path, pack: dict) -> dict:
         )
     ruby_command = shutil.which("ruby")
     gem_command = shutil.which("gem")
-    if not ruby_command or not gem_command:
-        raise RuntimeError("Building the Ruby LSP pack requires Ruby and RubyGems on PATH")
+    bundle_command = shutil.which("bundle")
+    if not ruby_command or not gem_command or not bundle_command:
+        raise RuntimeError(
+            "Building the Ruby LSP pack requires Ruby, RubyGems, and Bundler on PATH"
+        )
     version_result = subprocess.run(
         [ruby_command, "-e", "print RUBY_VERSION"],
         check=True,
@@ -2586,6 +2597,7 @@ def build(out_dir: Path, selected_targets: set[str] | None = None) -> list[dict]
                             str(install_root),
                         ],
                         check=True,
+                        env=source_build_environment(pack_id, target),
                     )
                     if not expected_executable.is_file():
                         raise RuntimeError(

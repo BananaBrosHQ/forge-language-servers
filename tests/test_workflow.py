@@ -42,6 +42,15 @@ class PublishWorkflowTests(unittest.TestCase):
             r"            --output dist/manifest\.json$",
         )
 
+    def test_native_pack_build_receives_the_github_api_token(self):
+        self.assertRegex(
+            WORKFLOW,
+            r"(?ms)^      - name: Download and package this native target\n"
+            r"        env:\n"
+            r"          GITHUB_TOKEN: \$\{\{ github\.token \}\}\n"
+            r"        run: python scripts/build_native_packs\.py",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
