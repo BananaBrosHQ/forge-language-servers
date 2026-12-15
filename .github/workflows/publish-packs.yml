@@ -63,6 +63,8 @@ jobs:
       - name: Validate catalog and packaging tools
         run: python -m unittest discover -s tests -v
       - name: Download and package this native target
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/build_native_packs.py --out-dir dist --targets ${{ matrix.target }}
       - name: Smoke test LSP initialize and completion
         run: python scripts/smoke_lsp.py --dist-dir dist --target ${{ matrix.target }}

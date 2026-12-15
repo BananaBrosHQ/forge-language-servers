@@ -323,7 +323,12 @@ def safe_relative_path(value: str) -> PurePosixPath:
 
 
 def request_bytes(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    headers = {"User-Agent": USER_AGENT}
+    parsed_url = urllib.parse.urlsplit(url)
+    github_token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if parsed_url.scheme == "https" and parsed_url.hostname == "api.github.com" and github_token:
+        headers["Authorization"] = f"Bearer {github_token}"
+    request = urllib.request.Request(url, headers=headers)
     for attempt in range(4):
         try:
             with urllib.request.urlopen(request, timeout=180) as response:

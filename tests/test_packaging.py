@@ -42,6 +42,7 @@ from scripts.build_native_packs import (
     build_go_pack,
     go_target_environment,
     node_asset_name,
+    request_bytes,
     safe_relative_path,
     typescript_proxy_source,
     validate_binary_target,
@@ -58,6 +59,34 @@ from scripts.merge_build_indexes import merge
 
 
 class NativePackTests(unittest.TestCase):
+    def test_github_api_requests_use_a_ci_token_when_available(self):
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "ci-test-token"}):
+            with patch(
+                "scripts.build_native_packs.urllib.request.urlopen",
+                return_value=io.BytesIO(b"release metadata"),
+            ) as open_url:
+                self.assertEqual(
+                    request_bytes("https://api.github.com/repos/example/project/releases/latest"),
+                    b"release metadata",
+                )
+
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.get_header("Authorization"), "Bearer ci-test-token")
+
+    def test_github_token_is_not_sent_to_non_github_download_hosts(self):
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "ci-test-token"}):
+            with patch(
+                "scripts.build_native_packs.urllib.request.urlopen",
+                return_value=io.BytesIO(b"asset"),
+            ) as open_url:
+                self.assertEqual(
+                    request_bytes("https://downloads.example.org/server.tar.gz"),
+                    b"asset",
+                )
+
+        request = open_url.call_args.args[0]
+        self.assertIsNone(request.get_header("Authorization"))
+
     def test_every_desktop_pack_uses_the_six_os_architecture_targets(self):
         self.assertEqual(
             set(TARGETS),
