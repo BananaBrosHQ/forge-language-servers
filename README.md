@@ -36,10 +36,11 @@ redistributable alternative ([upstream license note](https://github.com/bmewburn
 
 ## Current publication state
 
-The catalog and validation workflow are in place. The first package pipeline
-builds Rust Analyzer and Marksman for the desktop targets their upstream
-projects publish. The release workflow is manual so each pack set is tested
-before it becomes the latest install catalog.
+The `v0.1.0` release publishes Rust Analyzer on Windows, Linux, and macOS for
+x64 and ARM64, plus Marksman on Linux x64/ARM64, both macOS architectures, and
+Windows x64. Other catalog entries are not downloadable yet. The release
+workflow is manual so each pack set is tested before it becomes the latest
+install catalog.
 
 ## Development
 
