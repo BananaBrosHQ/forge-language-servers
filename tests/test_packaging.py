@@ -46,7 +46,9 @@ from scripts.build_native_packs import (
     build_ruby_pack,
     go_target_environment,
     node_asset_name,
+    node_package_overrides,
     node_package_specifications,
+    cached_npm_application,
     request_bytes,
     safe_relative_path,
     ruby_gem_versions_command,
@@ -656,18 +658,57 @@ class NativePackTests(unittest.TestCase):
             "vscode-languageserver-protocol@3.17.5",
             NODE_PACKAGES["sql"]["extra_packages"],
         )
-        self.assertIn(
-            "node-gyp@13.2.0",
-            node_package_specifications("windows-arm64", NODE_PACKAGES["sql"]),
+        self.assertEqual(
+            node_package_overrides("windows-arm64", NODE_PACKAGES["sql"]),
+            {"sqlite3": {"node-gyp": "13.2.0"}},
+        )
+        self.assertEqual(
+            node_package_overrides("windows-x64", NODE_PACKAGES["sql"]),
+            {},
         )
         self.assertNotIn(
             "node-gyp@13.2.0",
-            node_package_specifications("windows-x64", NODE_PACKAGES["sql"]),
+            node_package_specifications("windows-arm64", NODE_PACKAGES["sql"]),
         )
         self.assertEqual(set(NODE_RUNTIME_ASSETS), set(TARGETS))
         self.assertEqual(node_asset_name("windows-arm64"), "node-v22.24.0-win-arm64.zip")
         # TypeScript 7 removes the tsserver API required by this LSP server.
         self.assertEqual(NODE_PACKAGES["typescript"]["extra_packages"], ["typescript@5.9.3"])
+
+    def test_windows_arm64_sql_pack_writes_nested_node_gyp_override(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out_dir = Path(temp)
+
+            def fake_install(app_directory, package_specifications):
+                self.assertEqual(
+                    package_specifications,
+                    [
+                        "sql-language-server@1.7.1",
+                        "vscode-languageserver-protocol@3.17.5",
+                    ],
+                )
+                manifest = json.loads((app_directory / "package.json").read_text())
+                self.assertEqual(
+                    manifest["overrides"],
+                    {"sqlite3": {"node-gyp": "13.2.0"}},
+                )
+                entrypoint = (
+                    app_directory
+                    / "node_modules/sql-language-server/npm_bin/cli.js"
+                )
+                entrypoint.parent.mkdir(parents=True)
+                entrypoint.write_text("server")
+
+            with patch.object(pack_builder, "install_npm_package", fake_install):
+                app_cache = cached_npm_application(
+                    "sql", "windows-arm64", out_dir, NODE_PACKAGES["sql"]
+                )
+
+            manifest = json.loads((app_cache / "package.json").read_text())
+            self.assertEqual(
+                manifest["overrides"],
+                {"sqlite3": {"node-gyp": "13.2.0"}},
+            )
 
     def test_node_launchers_use_the_packaged_runtime_on_each_os(self):
         with tempfile.TemporaryDirectory() as temp:

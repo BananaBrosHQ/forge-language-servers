@@ -228,7 +228,9 @@ NODE_PACKAGES = {
         "command": "sql-language-server",
         "bin": "npm_bin/cli.js",
         "extra_packages": ["vscode-languageserver-protocol@3.17.5"],
-        "target_extra_packages": {"windows-arm64": ["node-gyp@13.2.0"]},
+        "target_npm_overrides": {
+            "windows-arm64": {"sqlite3": {"node-gyp": "13.2.0"}}
+        },
     },
 }
 REPOSITORIES = {
@@ -1979,6 +1981,10 @@ def node_package_specifications(
     ]
 
 
+def node_package_overrides(target: str, configuration: dict) -> dict:
+    return configuration.get("target_npm_overrides", {}).get(target, {})
+
+
 def cached_npm_application(
     pack_id: str,
     target: str,
@@ -1986,7 +1992,11 @@ def cached_npm_application(
     configuration: dict,
 ) -> Path:
     package_specs = node_package_specifications(target, configuration)
-    cache_key = hashlib.sha256("\n".join(package_specs).encode()).hexdigest()[:16]
+    package_overrides = node_package_overrides(target, configuration)
+    cache_data = {"packages": package_specs, "overrides": package_overrides}
+    cache_key = hashlib.sha256(
+        json.dumps(cache_data, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()[:16]
     app_cache = out_dir / ".cache" / f"npm-{target}-{cache_key}"
     expected_script = (
         app_cache / "node_modules" / configuration["package"] / configuration["bin"]
@@ -2000,6 +2010,11 @@ def cached_npm_application(
     ) as temp:
         pending = Path(temp) / "app"
         pending.mkdir()
+        if package_overrides:
+            (pending / "package.json").write_text(
+                json.dumps({"private": True, "overrides": package_overrides}, indent=2)
+                + "\n"
+            )
         install_npm_package(pending, package_specs)
         installed_script = (
             pending / "node_modules" / configuration["package"] / configuration["bin"]
